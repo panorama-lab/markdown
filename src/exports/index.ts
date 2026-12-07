@@ -1,4 +1,4 @@
-export { parse } from "../parse.ts";
+export { parse, parseBibTeX } from "../parse.ts";
 export {
   listReviewMarkers,
   applyReview,

@@ -25,6 +25,7 @@ export type ReactRenderOptions = RenderOptions & {
     | "collapsed"
     | ((links: TableOfContentsLink[], article: ReactNode) => ReactNode);
   scrollableTables?: boolean;
+  citationBibliography?: ReadonlyMap<string, BibEntry>;
   renderCitation?: (props: { label: ReactNode; reference: ReactNode }) => ReactNode;
   renderHeader?: (meta: FrontMatter | null) => ReactNode;
 };
@@ -50,6 +51,7 @@ export function render(
     bibliography: ast.bibliography,
     citationStyle,
     renderCitation: options?.renderCitation,
+    citationBibliography: options?.citationBibliography,
     bibByKey,
     toc,
     reviewSequence: { next: 0 },
@@ -171,6 +173,7 @@ type Ctx = {
   citationStyle: CitationStyle;
   insideLink?: boolean;
   renderCitation: ReactRenderOptions["renderCitation"];
+  citationBibliography: ReactRenderOptions["citationBibliography"];
   bibByKey: Map<string, BibEntry>;
   toc: TocEntry[];
   headingIds: Map<BlockNode, string>;
@@ -364,7 +367,11 @@ function renderInline(node: InlineNode, key: number | string, ctx: Ctx): ReactNo
     case "break":
       return createElement("br", { key });
     case "cite": {
-      const segments = ctx.citationStyle.inText(node.keys, (k) => ctx.bibByKey.get(k));
+      const segments = ctx.citationStyle.inText(node.keys, (key) => {
+        const reference = ctx.bibByKey.get(key);
+        const metadata = ctx.citationBibliography?.get(key);
+        return reference && metadata?.fields.author && metadata.fields.year ? metadata : reference;
+      });
       return createElement(
         "cite",
         { key },

@@ -331,6 +331,31 @@ Body
     ]);
   });
 
+  it("uses companion BibTeX metadata for labels and keeps the original PDF reference", () => {
+    const note = "K. Roose. Article title. The New York Times, May 30, 2023.";
+    const ast = parse("See :cite[roose2023shoggoth].", {
+      files: {
+        "references.bib": `@misc{roose2023shoggoth,
+  note = {${note}}
+}`,
+      },
+    });
+    const metadata = {
+      key: "roose2023shoggoth",
+      type: "misc",
+      fields: { author: "K. Roose", year: "2023" },
+    };
+    const html = renderToStaticMarkup(
+      render(ast, {
+        citationBibliography: new Map([[metadata.key, metadata]]),
+        renderCitation: ({ label, reference }) => (
+          <button title={String(reference)}>{label}</button>
+        ),
+      }),
+    );
+    expect(html).toContain(`<cite>(<button title="${note}">Roose, 2023</button>)</cite>`);
+  });
+
   it("renders APA references by default", () => {
     const ast = parse("Text :cite[smith2024].\n\n::references\n", {
       files: {

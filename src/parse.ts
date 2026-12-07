@@ -798,7 +798,7 @@ function findClosing(source: string, from: number, marker: string): number {
   return -1;
 }
 
-function parseBibTeX(source: string): BibEntry[] {
+export function parseBibTeX(source: string): BibEntry[] {
   const entries: BibEntry[] = [];
   const re = /@(\w+)\s*\{\s*([^,\s]+)\s*,([\s\S]*?)\n\s*\}/g;
   let m: RegExpExecArray | null;
