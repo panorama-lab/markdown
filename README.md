@@ -22,7 +22,7 @@ Each paper lives in a flat directory of files. The full directory layout and Mar
 
 ## Typesetting
 
-Markdown defines the content, while layout and styling stay separate. The current tooling can export APA-style PDFs, with support for additional styles planned.
+Markdown defines the content, while layout and styling stay separate. The current tooling can export APA-style PDFs.
 
 ## Convert a PDF paper
 
@@ -48,5 +48,3 @@ Open the [demo directory](demo) in the editor to explore a [sample paper](demo/c
 ## License
 
 Apache 2.0
-
-The optional frontmatter field `doi` stores the paper identifier as a string, for example `doi: "10.1145/3706468.3706491"`. The React renderer displays it below the authors as a link to `doi.org`, opening in a new tab.
