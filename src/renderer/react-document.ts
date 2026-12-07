@@ -13,7 +13,12 @@ import type {
   TableRowNode,
 } from "../ast.ts";
 
-import { resolveCitationStyle, type CitationStyle, type TextRun } from "../citation.ts";
+import {
+  referenceUrl,
+  resolveCitationStyle,
+  type CitationStyle,
+  type TextRun,
+} from "../citation.ts";
 import { collectHeadings, headingSlug, inlineText, type TocEntry } from "./headings.ts";
 import { TableOfContentsLayout } from "./toc-layout.ts";
 
@@ -26,7 +31,7 @@ export type ReactRenderOptions = RenderOptions & {
     | ((links: TableOfContentsLink[], article: ReactNode) => ReactNode);
   scrollableTables?: boolean;
   citationBibliography?: ReadonlyMap<string, BibEntry>;
-  renderCitation?: (props: { label: ReactNode; reference: ReactNode }) => ReactNode;
+  renderCitation?: (props: { label: ReactNode; reference: ReactNode; url?: string }) => ReactNode;
   renderHeader?: (meta: FrontMatter | null) => ReactNode;
 };
 
@@ -395,6 +400,7 @@ function renderInline(node: InlineNode, key: number | string, ctx: Ctx): ReactNo
             ctx.renderCitation({
               label,
               reference: renderReferenceRuns(ctx.citationStyle.reference(entry)),
+              url: referenceUrl(entry, ctx.citationBibliography?.get(entry.key)),
             }),
           );
         }),

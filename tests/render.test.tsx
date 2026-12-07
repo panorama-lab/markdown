@@ -343,17 +343,21 @@ Body
     const metadata = {
       key: "roose2023shoggoth",
       type: "misc",
-      fields: { author: "K. Roose", year: "2023" },
+      fields: { author: "K. Roose", year: "2023", url: "https://example.org/paper" },
     };
     const html = renderToStaticMarkup(
       render(ast, {
         citationBibliography: new Map([[metadata.key, metadata]]),
-        renderCitation: ({ label, reference }) => (
-          <button title={String(reference)}>{label}</button>
+        renderCitation: ({ label, reference, url }) => (
+          <button title={String(reference)} data-url={url}>
+            {label}
+          </button>
         ),
       }),
     );
-    expect(html).toContain(`<cite>(<button title="${note}">Roose, 2023</button>)</cite>`);
+    expect(html).toContain(
+      `<cite>(<button title="${note}" data-url="https://example.org/paper">Roose, 2023</button>)</cite>`,
+    );
   });
 
   it("renders APA references by default", () => {

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { BibEntry } from "../src/ast.ts";
 
-import { formatInTextCitation, formatReference, resolveCitationStyle } from "../src/citation.ts";
+import {
+  formatInTextCitation,
+  formatReference,
+  referenceUrl,
+  resolveCitationStyle,
+} from "../src/citation.ts";
 
 it("preserves unstructured references extracted from PDFs", () => {
   const note = "Verbert, K. et al. 2020. Learning analytics dashboards.";
@@ -176,5 +181,40 @@ describe("resolveCitationStyle", () => {
 
   it("falls back to APA for unknown names", () => {
     expect(resolveCitationStyle("unknown")).toBe(resolveCitationStyle("apa"));
+  });
+});
+
+describe("referenceUrl", () => {
+  it("uses an explicit web URL or a DOI resolver", () => {
+    const entry = {
+      key: "example",
+      type: "article",
+      fields: {
+        url: "https://example.org/paper",
+        doi: "10.1000/example",
+      },
+    };
+    expect(referenceUrl(entry)).toBe("https://example.org/paper");
+    expect(referenceUrl({ ...entry, fields: { doi: entry.fields.doi } })).toBe(
+      "https://doi.org/10.1000/example",
+    );
+  });
+
+  it("finds a printed URL and excludes surrounding punctuation", () => {
+    expect(
+      referenceUrl({
+        key: "note",
+        type: "misc",
+        fields: {
+          note: "Available at (https://example.org/paper(2024)).",
+        },
+      }),
+    ).toBe("https://example.org/paper(2024)");
+  });
+
+  it("omits non-web URLs and references without links", () => {
+    const entry = { key: "example", type: "misc", fields: { url: "javascript:void(0)" } };
+    expect(referenceUrl(entry)).toBeUndefined();
+    expect(referenceUrl({ ...entry, fields: {} })).toBeUndefined();
   });
 });

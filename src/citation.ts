@@ -222,6 +222,26 @@ function authorLabel(names: string[]): string {
   return `${names[0]} et al.`;
 }
 
+function doiUrl(doi: string): string {
+  return `https://doi.org/${doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "")}`;
+}
+
+export function referenceUrl(entry: BibEntry, metadata?: BibEntry): string | undefined {
+  const doi = entry.fields.doi || metadata?.fields.doi;
+  const noteUrl = entry.fields.note?.match(/https?:\/\/(?:[^\s<>"”()]|\([^\s<>"”()]*\))+/i)?.[0];
+  // Trim sentence punctuation from URLs extracted from a printed bibliography.
+  const extractedUrl = noteUrl?.replace(/[.,;]+$/, "");
+  for (const value of [entry.fields.url, metadata?.fields.url, doi && doiUrl(doi), extractedUrl]) {
+    if (!value) continue;
+    try {
+      const url = new URL(value);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+    } catch {
+      // An invalid field can still have a usable DOI or printed URL.
+    }
+  }
+}
+
 export function formatReference(entry: BibEntry): TextRun[] {
   const f = entry.fields;
   const note = unstructuredReference(entry);
@@ -261,9 +281,7 @@ export function formatReference(entry: BibEntry): TextRun[] {
     push(` ${stripTrailingPeriod(f.publisher)}.`);
   }
 
-  const url = f.doi
-    ? `https://doi.org/${f.doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//, "")}`
-    : f.url;
+  const url = f.doi ? doiUrl(f.doi) : f.url;
   if (url) push(` ${url}`);
 
   if (runs.length === 0) push(entry.key);
