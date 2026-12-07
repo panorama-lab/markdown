@@ -296,6 +296,41 @@ Body
     expect(html).toContain("First numbered reference.");
   });
 
+  it("passes the matching reference to the inline renderer without a references block", () => {
+    const ast = parse("See :cite[lee, smith, missing].", {
+      files: {
+        "references.bib": `@article{lee,
+  author = {Lee, Ann},
+  title = {Earlier work},
+  journal = {Journal A},
+  year = {2020}
+}
+@article{smith,
+  author = {Smith, John},
+  title = {Later work},
+  journal = {Journal B},
+  year = {2024}
+}`,
+      },
+    });
+    const references: string[] = [];
+    const html = renderToStaticMarkup(
+      render(ast, {
+        renderCitation: ({ label, reference }) => {
+          references.push(renderToStaticMarkup(<>{reference}</>));
+          return <button>{label}</button>;
+        },
+      }),
+    );
+    expect(html).toContain(
+      "<cite>(<button>Lee, 2020</button>; <button>Smith, 2024</button>; missing)</cite>",
+    );
+    expect(references).toEqual([
+      "Lee, A. (2020). Earlier work. <em>Journal A</em>.",
+      "Smith, J. (2024). Later work. <em>Journal B</em>.",
+    ]);
+  });
+
   it("renders APA references by default", () => {
     const ast = parse("Text :cite[smith2024].\n\n::references\n", {
       files: {

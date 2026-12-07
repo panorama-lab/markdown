@@ -69,10 +69,69 @@ describe("formatInTextCitation", () => {
   });
 
   it("joins multiple keys in one citation", () => {
-    const segments = formatInTextCitation(["smith2024", "duo2023"], lookup);
+    const segments = formatInTextCitation(["duo2023", "smith2024"], lookup);
     expect(segments.map((segment) => segment.text).join("")).toBe(
       "(Smith, 2024; Smith & Jones, 2023)",
     );
+  });
+
+  it("groups dates for works by the same author in chronological order", () => {
+    const earlier = {
+      ...entries.smith2024!,
+      key: "earlier",
+      fields: { author: "John Smith", year: "2021" },
+    };
+    const segments = formatInTextCitation(["smith2024", "earlier"], (key) =>
+      key === "earlier" ? earlier : lookup(key),
+    );
+    expect(segments).toEqual([
+      { text: "(" },
+      { text: "Smith, 2021", key: "earlier" },
+      { text: ", " },
+      { text: "2024", key: "smith2024" },
+      { text: ")" },
+    ]);
+  });
+
+  it("keeps works by different authors with the same initials separate", () => {
+    const other = {
+      ...entries.smith2024!,
+      key: "other",
+      fields: { author: "Smith, Jane", year: "2025" },
+    };
+    const segments = formatInTextCitation(["smith2024", "other"], (key) =>
+      key === "other" ? other : lookup(key),
+    );
+    expect(segments.map((segment) => segment.text).join("")).toBe("(Smith, 2025; Smith, 2024)");
+  });
+
+  it("keeps the original reference number alongside author–date citations", () => {
+    const entry = { key: "ref-3", type: "misc", fields: { note: "Scanned reference." } };
+    const segments = formatInTextCitation(["ref-3", "smith2024"], (key) =>
+      key === entry.key ? entry : lookup(key),
+    );
+    expect(segments.map((segment) => segment.text).join("")).toBe("(Smith, 2024; [3])");
+  });
+
+  it("uses the title and n.d. when the author and year are missing", () => {
+    const entry = { key: "report", type: "report", fields: { title: "Project Report" } };
+    expect(formatInTextCitation([entry.key], () => entry)[1]).toEqual({
+      text: "Project Report, n.d.",
+      italicPrefix: "Project Report",
+      key: "report",
+    });
+  });
+
+  it("uses author–date for numbered PDF references when the note contains a byline", () => {
+    const entry = {
+      key: "ref-1",
+      type: "misc",
+      fields: { note: "Davies, S. & Öberg, M. Article title. J. Peace Res. 60, 691–708 (2023)." },
+    };
+    expect(formatInTextCitation([entry.key], () => entry)[1]).toEqual({
+      key: "ref-1",
+      text: "Davies & Öberg, 2023",
+    });
   });
 
   it("falls back to the key when the entry is missing", () => {
@@ -106,7 +165,7 @@ describe("formatReference", () => {
 
   it("uses n.d. when no year is present", () => {
     const runs = formatReference({ key: "anon", type: "misc", fields: { title: "Untitled" } });
-    expect(runs.map((run) => run.text).join("")).toBe("(n.d.). Untitled.");
+    expect(runs.map((run) => run.text).join("")).toBe("Untitled. (n.d.).");
   });
 });
 

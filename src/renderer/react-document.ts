@@ -13,7 +13,7 @@ import type {
   TableRowNode,
 } from "../ast.ts";
 
-import { resolveCitationStyle, type CitationStyle } from "../citation.ts";
+import { resolveCitationStyle, type CitationStyle, type TextRun } from "../citation.ts";
 import { collectHeadings, headingSlug, inlineText, type TocEntry } from "./headings.ts";
 import { TableOfContentsLayout } from "./toc-layout.ts";
 
@@ -25,6 +25,7 @@ export type ReactRenderOptions = RenderOptions & {
     | "collapsed"
     | ((links: TableOfContentsLink[], article: ReactNode) => ReactNode);
   scrollableTables?: boolean;
+  renderCitation?: (props: { label: ReactNode; reference: ReactNode }) => ReactNode;
   renderHeader?: (meta: FrontMatter | null) => ReactNode;
 };
 
@@ -48,6 +49,7 @@ export function render(
     reviewMode,
     bibliography: ast.bibliography,
     citationStyle,
+    renderCitation: options?.renderCitation,
     bibByKey,
     toc,
     reviewSequence: { next: 0 },
@@ -167,6 +169,8 @@ type Ctx = {
   reviewMode: ReviewMode;
   bibliography: Document["bibliography"];
   citationStyle: CitationStyle;
+  insideLink?: boolean;
+  renderCitation: ReactRenderOptions["renderCitation"];
   bibByKey: Map<string, BibEntry>;
   toc: TocEntry[];
   headingIds: Map<BlockNode, string>;
@@ -293,11 +297,7 @@ function renderBlock(node: BlockNode, key: number | string, ctx: Ctx): ReactNode
             createElement(
               "li",
               { key: entry.key, id: `ref-${entry.key}` },
-              ...ctx.citationStyle
-                .reference(entry)
-                .map((run, i) =>
-                  run.italic ? createElement("em", { key: i }, run.text) : run.text,
-                ),
+              ...renderReferenceRuns(ctx.citationStyle.reference(entry)),
             ),
           ),
         ),
@@ -333,6 +333,10 @@ function renderTableRow(row: TableRowNode, header: boolean, ctx: Ctx, key?: numb
   );
 }
 
+function renderReferenceRuns(runs: TextRun[]): ReactNode[] {
+  return runs.map((run, i) => (run.italic ? createElement("em", { key: i }, run.text) : run.text));
+}
+
 function renderInline(node: InlineNode, key: number | string, ctx: Ctx): ReactNode {
   switch (node.type) {
     case "text":
@@ -349,7 +353,7 @@ function renderInline(node: InlineNode, key: number | string, ctx: Ctx): ReactNo
       return createElement(
         "a",
         { key, href: node.url, title: node.title },
-        ...node.children.map((c, i) => renderInline(c, i, ctx)),
+        ...node.children.map((c, i) => renderInline(c, i, { ...ctx, insideLink: true })),
       );
     case "inlineMath":
       return ctx.renderMath(node.value, false, key);
@@ -364,11 +368,29 @@ function renderInline(node: InlineNode, key: number | string, ctx: Ctx): ReactNo
       return createElement(
         "cite",
         { key },
-        ...segments.map((segment, i) =>
-          segment.key
-            ? createElement("a", { key: i, href: `#ref-${segment.key}` }, segment.text)
-            : segment.text,
-        ),
+        ...segments.map((segment, i) => {
+          const label = segment.italicPrefix
+            ? createElement(
+                Fragment,
+                null,
+                createElement("em", null, segment.italicPrefix),
+                segment.text.slice(segment.italicPrefix.length),
+              )
+            : segment.text;
+          const entry = segment.key ? ctx.bibByKey.get(segment.key) : undefined;
+          if (!entry || ctx.insideLink) return createElement(Fragment, { key: i }, label);
+          if (!ctx.renderCitation) {
+            return createElement("a", { key: i, href: `#ref-${entry.key}` }, label);
+          }
+          return createElement(
+            Fragment,
+            { key: i },
+            ctx.renderCitation({
+              label,
+              reference: renderReferenceRuns(ctx.citationStyle.reference(entry)),
+            }),
+          );
+        }),
       );
     }
     case "ref":
