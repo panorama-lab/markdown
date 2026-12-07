@@ -2,9 +2,6 @@
 
 # Panorama Markdown
 
-> [!NOTE]
-> Panorama Markdown is preview software, and feedback is very welcome.
-
 Panorama Markdown is a lightweight dialect for writing academic papers and representing parsed PDF papers in Markdown.
 
 It is designed to be friendly to LLMs while staying simple and comfortable for people to write.
@@ -21,13 +18,15 @@ It is designed to be friendly to LLMs while staying simple and comfortable for p
 
 ## Specification
 
-The specification is still in progress, but the current format is documented and ready to explore.
-
 Each paper lives in a flat directory of files. The full directory layout and Markdown syntax are defined in **[SPEC.md](SPEC.md)**.
 
 ## Typesetting
 
 Markdown defines the content, while layout and styling stay separate. The current tooling can export APA-style PDFs, with support for additional styles planned.
+
+## Convert a PDF paper
+
+Upload an academic PDF or import a paper from arXiv with the [Panorama Markdown converter](https://panorama-lab.com/markdown/convert). The converter turns the paper into a shareable reading page with a link to the original PDF.
 
 ## Editor
 
